@@ -190,6 +190,18 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <script>
 {
 const U=window.UNITS;
+const CL=(window.claude&&typeof window.claude.use==='function')?window.claude:{use:async()=>null};
+const IN_CLAUDE=!!(window.claude&&window.claude.use);
+/* oddiy brauzerda (GitHub Pages, Live Server) Chrome'ning nutq tanish vositasi */
+function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let r=null,want=false;const P=[],F=[],S=[];const emit=(a,x)=>a.forEach(f=>f(x));
+ return{onPartial:f=>P.push(f),onFinal:f=>F.push(f),onState:f=>S.push(f),
+  start(){return new Promise((res,rej)=>{r=new SR();r.lang='en-US';r.continuous=true;r.interimResults=true;want=true;
+   r.onstart=()=>{emit(S,{state:'listening'});res()};
+   r.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)emit(F,{text:t.trim()});else part+=t}emit(P,{text:part.trim()})};
+   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=false;rej({code:'not_granted'})}};
+   r.onend=()=>{if(want){try{r.start();return}catch(x){}}emit(S,{state:'idle',reason:'stopped'})};
+   try{r.start()}catch(x){rej(x)}})},
+  async stop(){want=false;if(r)try{r.stop()}catch(x){}}}}
 const SECS=[[1,`Learning`,`O'rganish`],[5,`The world around us`,`Atrofimizdagi dunyo`],[9,`People`,`Odamlar`],[16,`Daily life`,`Kundalik hayot`],[31,`Education and study`,`Ta'lim`],[35,`Work and business`,`Ish va biznes`],[41,`Leisure and entertainment`,`Dam olish va ko'ngilochar`],[46,`Tourism`,`Turizm`],[52,`Communication and technology`,`Aloqa va texnologiya`],[56,`Social issues`,`Ijtimoiy masalalar`],[60,`Concepts`,`Tushunchalar`],[65,`Functional language`,`Funksional til`],[70,`Word formation`,`So'z yasalishi`],[74,`Phrase building`,`Iboralar`],[81,`Key verbs`,`Asosiy fe'llar`],[86,`Words and grammar`,`So'zlar va grammatika`],[92,`Connecting and linking`,`Bog'lovchilar`],[95,`Style and register`,`Uslub`]];
 const POS={n:`ot`,v:`fe'l`,adj:`sifat`,adv:`ravish`,phr:`ibora`,'phr v':`frazal fe'l`,prep:`predlog`,conj:`bog'lovchi`,abbr:`qisqartma`,prefix:`old qo'shimcha`};
 const $=i=>document.getElementById(i);
@@ -230,7 +242,7 @@ let dbRef=null,uid=null;const dirty=new Set();let flushT;
 function save(n){st(n).ts=Date.now();try{localStorage.setItem('eviu-p',JSON.stringify(P))}catch(e){}dirty.add(n);clearTimeout(flushT);flushT=setTimeout(flush,1500);stats()}
 async function flush(){if(!dbRef||!uid)return;for(const n of [...dirty]){dirty.delete(n);try{await dbRef.doc('data/users/'+uid+'/u'+n).set(JSON.parse(JSON.stringify(P[n])))}catch(e){}}}
 (async()=>{try{
- const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;
+ const [db,user]=await Promise.all([CL.use('db'),CL.use('user')]);if(!db||!user)return;
  uid=await user.id();if(!uid)return;dbRef=db;
  const snap=await db.collection('data/users/'+uid).get();
  for(const d of snap.docs){const n=+d.id.slice(1);if(!n)continue;const r=d.data(),l=st(n);
@@ -244,7 +256,7 @@ function stats(){let w=0,s=0,t=0;for(const n in P){w+=P[n].l.length;if(spDone(+n
 const spDone=n=>{const p=P[n];return p&&p.cl&&p.cl.length>=2&&p.text&&usedIn(U[n-1],p.text).size>=8};
 
 /* ---------- speech out ---------- */
-let tts=null;claude.use('tts').then(t=>{tts=t}).catch(()=>{});
+let tts=null;CL.use('tts').then(t=>{tts=t}).catch(()=>{});
 function say(text,slow){
  try{if(window.speechSynthesis&&speechSynthesis.getVoices){speechSynthesis.cancel();const m=new SpeechSynthesisUtterance(text);m.lang='en-GB';m.rate=slow?.75:.95;
   const v=speechSynthesis.getVoices().find(v=>/^en(-|_)(GB|US)/i.test(v.lang));if(v)m.voice=v;speechSynthesis.speak(m);if(!tts)return;
@@ -367,8 +379,8 @@ function rWrite(u,el){
 }
 
 /* speaking */
-let dict=null;claude.use('dictation').then(d=>{dict=d;if(d){d.onPartial(({text})=>onPart&&onPart(text));d.onFinal(({text})=>onFin&&onFin(text));d.onState(({state})=>onSt&&onSt(state))}if(tab==='speak'&&cur)micUI()}).catch(()=>{});
-let sample=null;claude.use('sample').then(s=>{sample=s;if(tab==='speak'&&cur){const b=$('aiBtn');if(b)b.hidden=!s}}).catch(()=>{});
+let dict=null;CL.use('dictation').then(d=>d||(IN_CLAUDE?null:webDict())).then(d=>{dict=d;if(d){d.onPartial(({text})=>onPart&&onPart(text));d.onFinal(({text})=>onFin&&onFin(text));d.onState(({state})=>onSt&&onSt(state))}if(tab==='speak'&&cur)micUI()}).catch(()=>{});
+let sample=null;CL.use('sample').then(s=>{sample=s;if(tab==='speak'&&cur){const b=$('aiBtn');if(b)b.hidden=!s}}).catch(()=>{});
 let onPart=null,onFin=null,onSt=null,timer=null;
 function micUI(){const m=$('micB'),n=$('micNote');if(!m)return;m.hidden=!dict;n.hidden=!!dict}
 
@@ -396,7 +408,7 @@ function rSpeak(u,el){
    <div class="meter" id="spm"></div>
   </div>
   <div class="card"><h3>3. AI tekshiruv</h3><p class="note" style="margin-top:-4px">Gapirgan yoki yozgan matningizni Claude tekshiradi: xatolar, yaxshilangan variant va maslahat o'zbek tilida.</p>
-   <button class="pri" id="aiBtn" ${sample?'':'hidden'}>Matnimni tekshirish</button><p id="aiNo" class="note" ${sample?'hidden':''}>AI tekshiruv yuklanmoqda yoki bu ko'rinishda mavjud emas.</p><div class="fb" id="fb" style="margin-top:12px"></div></div>
+   <button class="pri" id="aiBtn" ${sample?'':'hidden'}>Matnimni tekshirish</button><p id="aiNo" class="note" ${sample?'hidden':''}>AI tekshiruv faqat sayt Claude ichida ochilganda ishlaydi.</p><div class="fb" id="fb" style="margin-top:12px"></div></div>
   <div class="card cl"><h3>4. O'zingizni baholang</h3>
    ${[`Matnni 3 marta ovoz chiqarib o'qidim`,`Matnga qaramay 1 daqiqa gapira oldim`,`Har bir savolga og'zaki javob berdim`].map((t,i)=>`<label><input type="checkbox" data-c="${i}" ${p.cl.includes(i)?'checked':''}>${t}</label>`).join('')}
    <p class="note" id="doneN"></p></div>

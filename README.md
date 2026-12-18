@@ -62,8 +62,37 @@ So'zlarning talaffuzi brauzerning o'z ovozi bilan o'qiladi. Ovoz sifati qurilmag
 Tarjimalar (o'zbekcha va koreyscha), speaking vazifalari, savollar va namuna javoblar sayt uchun alohida yozilgan, kitobda ular yo'q. Kitob matni saytga ko'chirilmagan. Koreyscha tarjimalarni ona tili koreys tili bo'lgan mutaxassis tekshirib chiqishi tavsiya etiladi.
 Kitobning o'zidagi mashqlar va tushuntirishlar saytda yo'q. Sayt kitobni almashtirmaydi, uni to'ldiradi: avval unitni kitobdan o'qing, keyin saytda mashq qiling.
 Fayllar
-index.html   — sahifa: dizayn, mashqlar, speaking studiyasi
-data.js      — 100 unitning ma'lumotlari (window.UNITS)
+index.html       — sahifa: dizayn, mashqlar, speaking studiyasi
+data.js          — 100 unitning ma'lumotlari (window.UNITS)
+README.md        — shu fayl
+.gitattributes   — barcha fayllarni LF qator oxiri bilan saqlaydi (CRLF ogohlantirishlarini yo'qotadi)
+Kompyuterda ishga tushirish
+VS Code'da papkani oching.
+index.html ustida o'ng tugmani bosib, Open with Live Server ni tanlang (yoki pastdagi panelda Go Live).
+Sayt http://127.0.0.1:5500 manzilida ochiladi.
+
+Claude'dan tashqarida qaysi funksiyalar ishlaydi:
+
+Funksiya	Claude ichida	Live Server / GitHub Pages
+Lug'at, kartochka, test, yozish	✓	✓
+So'z talaffuzi	✓	✓ (brauzer ovozi)
+Nutqni matnga aylantirish	✓	✓ faqat Chrome yoki Edge'da
+Progressni saqlash	✓ (hisobda, boshqa qurilmada ham)	✓ (faqat shu brauzerda)
+AI tekshiruv	✓	✗
+GitHub'ga yuklash va GitHub Pages
+bash
+git add .
+git commit -m "Readme, data.js formati, Claude'dan tashqarida ishlash"
+git branch -M main
+git remote add origin https://github.com/FOYDALANUVCHI/english-vocab-in-use.git
+git push -u origin main
+
+FOYDALANUVCHI o'rniga GitHub'dagi nomingizni yozing. Repozitoriyani avval github.com'da yarating (bo'sh holatda, README qo'shmasdan).
+
+Saytni internetga chiqarish uchun repozitoriyada Settings → Pages → Source: Deploy from a branch → main / (root) → Save ni bosing. Bir necha daqiqadan keyin sayt https://FOYDALANUVCHI.github.io/english-vocab-in-use/ manzilida ochiladi.
+
+Eslatma: kitob Cambridge University Press'ga tegishli. Repozitoriyaga kitobning PDF faylini qo'ymang.
+
 Ma'lumot formati (data.js)
 js
 window.UNITS = [
