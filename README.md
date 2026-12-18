@@ -80,21 +80,30 @@ Nutqni matnga aylantirish	✓	✓ faqat Chrome yoki Edge'da
 Progressni saqlash	✓ (hisobda, boshqa qurilmada ham)	✓ (faqat shu brauzerda)
 AI tekshiruv	✓	✗
 GitHub'ga yuklash va GitHub Pages
-bash
+
+Repozitoriya: https://github.com/pushtioyxon/English-Vocabulary-in-use-intermidiate
+
+Yuklab olish:
+
+```bash
+git clone https://github.com/pushtioyxon/English-Vocabulary-in-use-intermidiate.git
+```
+
+O'zgarishlarni GitHub'ga yuborish:
+
+```bash
 git add .
-git commit -m "Readme, data.js formati, Claude'dan tashqarida ishlash"
-git branch -M main
-git remote add origin https://github.com/FOYDALANUVCHI/english-vocab-in-use.git
-git push -u origin main
+git commit -m "O'zgarishlar tavsifi"
+git push origin main
+```
 
-FOYDALANUVCHI o'rniga GitHub'dagi nomingizni yozing. Repozitoriyani avval github.com'da yarating (bo'sh holatda, README qo'shmasdan).
-
-Saytni internetga chiqarish uchun repozitoriyada Settings → Pages → Source: Deploy from a branch → main / (root) → Save ni bosing. Bir necha daqiqadan keyin sayt https://FOYDALANUVCHI.github.io/english-vocab-in-use/ manzilida ochiladi.
+Saytni internetga chiqarish uchun repozitoriyada Settings → Pages → Source: Deploy from a branch → main / (root) → Save ni bosing. Bir necha daqiqadan keyin sayt https://pushtioyxon.github.io/English-Vocabulary-in-use-intermidiate/ manzilida ochiladi.
 
 Eslatma: kitob Cambridge University Press'ga tegishli. Repozitoriyaga kitobning PDF faylini qo'ymang.
 
 Ma'lumot formati (data.js)
-js
+
+```js
 window.UNITS = [
   {
     n: 7,                                  // unit raqami
@@ -110,6 +119,7 @@ window.UNITS = [
   },
   ...
 ]
+```
 
 pos qiymatlari: n (ot), v (fe'l), adj (sifat), adv (ravish), phr (ibora), phr v (frazal fe'l), prep (predlog), conj (bog'lovchi), abbr (qisqartma), prefix (old qo'shimcha).
 
