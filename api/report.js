@@ -22,6 +22,11 @@ module.exports = async (req, res) => {
     const text = str(d.text, 4000);
     try {
       let msg = Math.round(num(d.msg, 1e12)), r = null;
+      // Yangi natija bo'lsa: eski xabarni o'chirib, yangisini chat oxiriga yuboramiz (ko'rinib tursin).
+      if (msg && d.bump) {
+        await tg('deleteMessage', { chat_id: TG_CHAT, message_id: msg }).catch(() => null);
+        msg = 0;
+      }
       if (msg) {
         r = await tg('editMessageText', { chat_id: TG_CHAT, message_id: msg, text });
         if (!r.ok && /not modified/i.test(r.description || '')) r = { ok: true };

@@ -18,7 +18,7 @@
   let me = LS.get('eviu-student', null);
   if (me && (!me.id || !me.name)) me = null;
   let A = null, D = null;
-  let lastAct = Date.now(), visitCounted = false, dirty = false, sending = false, waitUntil = 0, progressSent = false;
+  let lastAct = Date.now(), visitCounted = false, dirty = false, bump = false, sending = false, waitUntil = 0, progressSent = false;
   const dirtyUnits = new Set();
   let doneSet = new Set();
 
@@ -111,17 +111,17 @@
     const br = /Telegram/i.test(ua) ? 'Telegram' : /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /YaBrowser/.test(ua) ? 'Yandex' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Boshqa';
     return os + ' · ' + br;
   }
-  function payload(withProgress) {
+  function payload(withProgress, quiet) {
     const d = day();
     const pr = withProgress ? progress(!progressSent) : [];
     return { pr, body: JSON.stringify({
-      v: 2, student: me, date: d.date, msg: d.msg || 0, text: text(), device: device(),
+      v: 2, student: me, date: d.date, msg: d.msg || 0, bump: quiet ? false : bump, text: text(), device: device(),
       day: { active: d.active, visits: d.visits, first: d.first, last: d.last, units: d.units, res: d.res },
       totals: totals(), progress: pr
     }) };
   }
-  function sentOk(pr) { pr.forEach(u => dirtyUnits.delete(u.n)); progressSent = true; dirty = false; }
-  const worth = () => me && A && dirty && (day().active >= 30 || Object.keys(day().res).length);
+  function sentOk(pr) { pr.forEach(u => dirtyUnits.delete(u.n)); progressSent = true; dirty = false; bump = false; }
+  const worth = () => me && A && dirty;
   async function push() {
     if (sending || !worth() || Date.now() < waitUntil) return;
     sending = true;
@@ -139,15 +139,17 @@
   }
   function beacon() {
     if (!worth() || !navigator.sendBeacon) return;
-    let p = payload(true);
-    if (p.body.length > 60000) p = payload(false);
-    try { if (navigator.sendBeacon(API, new Blob([p.body], { type: 'text/plain;charset=utf-8' }))) sentOk(p.pr); } catch (e) {}
+    // Sahifa yopilyapti: javobni ololmaymiz, shuning uchun xabarni faqat joyida yangilaymiz (o'chirmaymiz).
+    let p = payload(true, true);
+    if (p.body.length > 60000) p = payload(false, true);
+    const b = bump;
+    try { if (navigator.sendBeacon(API, new Blob([p.body], { type: 'text/plain;charset=utf-8' }))) { sentOk(p.pr); bump = b; } } catch (e) {}
   }
-  setInterval(push, 90000);
+  setInterval(push, 30000);
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') beacon(); });
   addEventListener('pagehide', beacon);
   let soon;
-  const pushSoon = () => { clearTimeout(soon); soon = setTimeout(push, 5000); };
+  const pushSoon = () => { clearTimeout(soon); soon = setTimeout(push, 3000); };
 
   /* ---- sahifa chaqiradigan funksiyalar ---- */
   window.EVIU_TRACK = {
@@ -158,7 +160,7 @@
     },
     changed(n) {
       if (!A || !me) return;
-      dirty = true; dirtyUnits.add(+n);
+      dirty = true; bump = true; dirtyUnits.add(+n); pushSoon();
       if (A.spDone(+n) && !doneSet.has(+n)) { doneSet.add(+n); res(+n).done = true; save(); pushSoon(); }
     },
     event(type, unit, result) {
@@ -167,7 +169,7 @@
       const list = { test: r.test, write: r.write, cards: r.cards, rec: r.rec }[type];
       if (!list) return;
       list.push(v); if (list.length > 6) list.shift();
-      dirty = true; save(); pushSoon();
+      dirty = true; bump = true; save(); pushSoon();
     }
   };
 
@@ -204,7 +206,7 @@
       me = { id: me ? me.id : rid('st-'), name, group };
       LS.set('eviu-student', me);
       box.remove(); badge();
-      lastAct = Date.now(); dirty = true;
+      lastAct = Date.now(); dirty = true; bump = true; pushSoon();
     };
   }
   function badge() {
