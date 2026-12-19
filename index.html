@@ -187,11 +187,14 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 </style>
 
 <script src="data.js"></script>
+<script src="config.js"></script>
+<script src="tracker.js"></script>
 <script>
 {
 const U=window.UNITS;
 const CL=(window.claude&&typeof window.claude.use==='function')?window.claude:{use:async()=>null};
 const IN_CLAUDE=!!(window.claude&&window.claude.use);
+const T=window.EVIU_TRACK||{attach(){},changed(){},event(){}};
 /* oddiy brauzerda (GitHub Pages, Live Server) Chrome'ning nutq tanish vositasi */
 function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;let r=null,want=false;const P=[],F=[],S=[];const emit=(a,x)=>a.forEach(f=>f(x));
  return{onPartial:f=>P.push(f),onFinal:f=>F.push(f),onState:f=>S.push(f),
@@ -239,7 +242,7 @@ function highlight(u,text){
 let P={};try{P=JSON.parse(localStorage.getItem('eviu-p')||'{}')}catch(e){}
 const st=n=>(P[n]=P[n]||{l:[],t:0,w:0,text:'',spoke:'',cl:[],ts:0});
 let dbRef=null,uid=null;const dirty=new Set();let flushT;
-function save(n){st(n).ts=Date.now();try{localStorage.setItem('eviu-p',JSON.stringify(P))}catch(e){}dirty.add(n);clearTimeout(flushT);flushT=setTimeout(flush,1500);stats()}
+function save(n){st(n).ts=Date.now();try{localStorage.setItem('eviu-p',JSON.stringify(P))}catch(e){}dirty.add(n);clearTimeout(flushT);flushT=setTimeout(flush,1500);stats();T.changed(n)}
 async function flush(){if(!dbRef||!uid)return;for(const n of [...dirty]){dirty.delete(n);try{await dbRef.doc('data/users/'+uid+'/u'+n).set(JSON.parse(JSON.stringify(P[n])))}catch(e){}}}
 (async()=>{try{
  const [db,user]=await Promise.all([CL.use('db'),CL.use('user')]);if(!db||!user)return;
@@ -326,7 +329,7 @@ function rCards(u,el){
  const act=a=>{const w=deck[i];
   if(a==='flip'){flip=!flip;draw()}else if(a==='say')say(u.w[w].en);
   else if(a==='dir'){dir=dir==='en'?'uz':'en';flip=false;draw()}
-  else if(a==='yes'||a==='no'){if(a==='yes'){know++;if(!p.l.includes(w)){p.l.push(w);save(cur)}}i++;flip=false;draw()}
+  else if(a==='yes'||a==='no'){if(i>=deck.length)return;if(a==='yes'){know++;if(!p.l.includes(w)){p.l.push(w);save(cur)}}i++;if(i===deck.length)T.event('cards',cur,`${know}/${deck.length}`);flip=false;draw()}
   else if(a==='again')start(false);else if(a==='rest')start(true)};
  el.onclick=e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a)};
  el.onkeydown=null;keyH=e=>{if(tab!=='cards'||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();act('flip')}if(e.key==='ArrowRight')act('yes');if(e.key==='ArrowLeft')act('no')};
@@ -339,7 +342,7 @@ function rTest(u,el){
  const p=st(cur);const N=Math.min(12,u.w.length);let qs=[],i=0,score=0,lock=false;
  const start=()=>{qs=shuf(u.w.map((w,k)=>k)).slice(0,N).map((k,j)=>{const d=j%2?'uz':'en';const wrong=shuf(u.w.map((w,x)=>x).filter(x=>x!==k&&M(u.w[x])!==M(u.w[k]))).slice(0,3);return{k,d,opts:shuf([k,...wrong])}});i=0;score=0;draw()};
  const draw=()=>{
-  if(i>=qs.length){const pc=Math.round(score/qs.length*100);if(pc>p.t){p.t=pc;save(cur)}
+  if(i>=qs.length){const pc=Math.round(score/qs.length*100);T.event('test',cur,`${pc}% (${score}/${qs.length})`);if(pc>p.t){p.t=pc;save(cur)}
    el.innerHTML=`<div class="flash card"><div class="big">${pc}%</div><p>${score} / ${qs.length} to'g'ri javob. Eng yaxshi natija: ${p.t}%.</p><p class="note">${pc>=80?'Ajoyib! Endi Speaking bo\'limiga o\'ting.':'Lug\'atni yana bir bor ko\'rib chiqing va qaytadan urinib ko\'ring.'}</p><div class="row" style="justify-content:center"><button class="pri" data-a="again">Qaytadan</button><button data-a="speak">Speakingga o'tish</button></div></div>`;return}
   const q=qs[i],w=u.w[q.k];lock=false;
   el.innerHTML=`<div class="flash" style="text-align:left"><div class="row" style="justify-content:space-between"><span class="note">Savol ${i+1} / ${qs.length} · ${q.d==='en'?'Ma\'nosini tanlang':'Inglizchasini tanlang'}</span><b>${score} ball</b></div><div class="prog"><i style="width:${i/qs.length*100}%"></i></div>
@@ -360,7 +363,7 @@ function rWrite(u,el){
  const start=()=>{qs=shuf(u.w.map((w,k)=>k)).slice(0,10);i=0;score=0;draw()};
  const norm=s=>s.toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
  const draw=()=>{
-  if(i>=qs.length){const pc=score*10;if(pc>p.w){p.w=pc;save(cur)}el.innerHTML=`<div class="flash card"><div class="big">${score}/10</div><p>Eng yaxshi natija: ${p.w/10}/10</p><button class="pri" data-a="again">Qaytadan</button></div>`;return}
+  if(i>=qs.length){const pc=score*10;T.event('write',cur,`${score}/10`);if(pc>p.w){p.w=pc;save(cur)}el.innerHTML=`<div class="flash card"><div class="big">${score}/10</div><p>Eng yaxshi natija: ${p.w/10}/10</p><button class="pri" data-a="again">Qaytadan</button></div>`;return}
   const w=u.w[qs[i]];done=false;hint=0;
   el.innerHTML=`<div class="flash" style="text-align:left"><div class="row" style="justify-content:space-between"><span class="note">${i+1} / 10 · ${lang==='ko'?'Koreyschasiga':'O\'zbekchasiga'} qarab inglizcha yozing</span><b>${score} ball</b></div><div class="prog"><i style="width:${i*10}%"></i></div>
   <div class="qn">${esc(M(w))}</div><p class="note">${esc(POS[w.pos]||w.pos)} · ${w.en.split(' ').length} so'z</p>
@@ -423,8 +426,8 @@ function rSpeak(u,el){
  upd();
  const setClock=s=>{$('clock').textContent=`${s/60|0}:${String(s%60).padStart(2,'0')}`};setClock(+$('dur').value);
  $('dur').onchange=()=>setClock(+$('dur').value);
- let left=0,running=false,finals='';
- const stopAll=async()=>{running=false;clearInterval(timer);$('tB').textContent='Faqat taymer';if(dict&&listening){try{await dict.stop()}catch(e){}}};
+ let left=0,running=false,finals='',recOn=false;
+ const stopAll=async()=>{if(running&&recOn&&finals){const wc=(finals.match(/[A-Za-z']+/g)||[]).length,s=+$('dur').value-Math.max(0,left);T.event('rec',cur,`${wc} so'z, ${s} soniya, ${usedIn(u,finals).size} ta yangi so'z`)}recOn=false;running=false;clearInterval(timer);$('tB').textContent='Faqat taymer';if(dict&&listening){try{await dict.stop()}catch(e){}}};
  const tick=()=>{left--;setClock(Math.max(0,left));if(left<=0)stopAll()};
  const startTimer=()=>{left=+$('dur').value;setClock(left);running=true;clearInterval(timer);timer=setInterval(tick,1000)};
  let listening=false;
@@ -443,7 +446,7 @@ function rSpeak(u,el){
   if(id==='tB'){if(running)stopAll();else{startTimer();$('tB').textContent='To\'xtatish'}}
   if(id==='micB'){
    if(listening){stopAll();return}
-   finals='';p.spoke='';
+   finals='';p.spoke='';recOn=true;
    dict.start().catch(err=>{$('micNote').hidden=false;$('micNote').textContent=err&&err.code==='not_granted'?'Mikrofonga ruxsat berilmadi. Taymer bilan mashq qiling.':'Mikrofon ishga tushmadi. Qaytadan urinib ko\'ring.';stopAll()});
    startTimer();showTr('')}
   if(id==='aiBtn')aiCheck(u,p);
@@ -498,6 +501,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('res').h
 addEventListener("hashchange",()=>{$("res").hidden=true;route()});
 addEventListener('claude:export',e=>e.detail.setRows('#secs',ALL.map(a=>({Unit:a.n,English:a.w.en,"O'zbekcha":a.w.uz,"Koreyscha":a.w.ko}))));
 stats();route();
+T.attach({P:()=>P,cur:()=>cur,U,usedIn,spDone});
 }
 </script>
 </body>
