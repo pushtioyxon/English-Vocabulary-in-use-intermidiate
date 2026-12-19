@@ -6,9 +6,9 @@ Ingliz tili so'z boyligini oshirish va gapirish (speaking) ko'nikmasini rivojlan
 - 2000 ta so'z va ibora: har biri o'zbekcha va koreyscha (한국어) tarjimasi bilan
 - Har unitda speaking vazifasi, 3 ta savol va namuna javob
 
-**Sayt:** https://pushtioyxon.github.io/English-Vocabulary-in-use-intermidiate/
+**Sayt:** https://english-vocabulary-in-use-intermidi.vercel.app/
 
-> **O'qituvchi uchun:** o'quvchilar kim, qachon, qancha vaqt ishlagani va natijalari Telegram'ingizga kelishi uchun **[SOZLASH.md](SOZLASH.md)** dagi qadamlarni bajaring.
+> **O'qituvchi uchun:** o'quvchilar kim, qachon, qancha vaqt ishlagani va natijalarini admin panelda va Telegram'da ko'rish uchun **[SOZLASH.md](SOZLASH.md)** dagi qadamlarni bajaring.
 
 ---
 
@@ -66,7 +66,7 @@ Har bir unitni shu tartibda o'ting:
 | So'z talaffuzi | ✓ brauzer ovozi | ✓ |
 | Nutqni matnga aylantirish | ✓ faqat Chrome yoki Edge | ✓ |
 | Progressni saqlash | ✓ shu brauzerda | ✓ hisobda |
-| Telegram hisobot | ✓ | ✗ |
+| Telegram hisobot va admin panel | ✓ | ✗ |
 | AI tekshiruv | ✗ | ✓ |
 
 ## Cheklovlar
@@ -87,10 +87,24 @@ Har bir unitni shu tartibda o'ting:
 |---|---|
 | `index.html` | Sahifa: dizayn, mashqlar, speaking studiyasi |
 | `data.js` | 100 unitning ma'lumotlari (`window.UNITS`) |
-| `config.js` | Telegram bot tokeni va chat ID |
-| `tracker.js` | O'quvchi faoliyatini Telegram'ga yuboradi |
+| `admin.html` | O'qituvchi uchun admin panel (parol bilan) |
+| `config.js` | Hisobot yuboriladigan server manzili (`EVIU_API`) |
+| `tracker.js` | O'quvchi ismini so'raydi, faol vaqt va natijalarni serverga yuboradi |
+| `api/report.js` | Vercel server: hisobotni bazaga saqlaydi va Telegram'ga yuboradi |
+| `api/admin.js` | Vercel server: admin panelga ma'lumot beradi |
+| `api/_lib.js` | Server uchun umumiy funksiyalar |
 | `SOZLASH.md` | O'qituvchi uchun sozlash qadamlari |
 | `.gitattributes` | Fayllarni LF qator oxiri bilan saqlaydi |
+
+### Server sozlamalari (Vercel → Settings → Environment Variables)
+
+| Nomi | Nima |
+|---|---|
+| `TG_TOKEN`, `TG_CHAT` | Telegram bot tokeni va chat ID |
+| `ADMIN_PASSWORD` | Admin panel paroli |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis bazasi (Vercel Storage ulaganda o'zi qo'shiladi) |
+
+Bazadagi kalitlar: `students` (o'quvchilar ID'lari), `s:<id>` (ism, guruh, umumiy natija), `d:<id>:<sana>` (kunlik faollik), `dates:<id>`, `p:<id>` (unitlar bo'yicha natija va matnlar).
 
 ### Kompyuterda ishga tushirish
 

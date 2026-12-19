@@ -1,95 +1,85 @@
 # Sozlash: nima qilishim kerak
 
-Bu ishlarni **bir marta** qilasiz. Shundan keyin har bir o'quvchi bo'yicha kunlik hisobot Telegram'ingizga keladi.
+Bu ishlarni **bir marta** qilasiz. Shundan keyin:
+- har bir o'quvchi bo'yicha kunlik hisobot Telegram'ingizga keladi;
+- barcha o'quvchilarning natijalarini saytdagi **admin panel**da ko'rasiz.
 
-Kerak bo'ladi: Telegram, shu papka ochilgan VS Code, 10 daqiqa.
+Kerak bo'ladi: Telegram, Vercel hisobingiz (sayt shu yerda turibdi), 15 daqiqa.
 
 ---
 
-## 1. Telegram bot oching
+## 1. Bot uchun yangi token oling
 
-1. Telegram'da **@BotFather** ni toping va oching.
-2. `/newbot` deb yozing.
-3. Botga nom bering, masalan: `Vocabulary hisobot`.
-4. Username bering. U `bot` bilan tugashi kerak, masalan: `vocab_hisobot_bot`.
-5. BotFather sizga **token** beradi. U shunday ko'rinadi:
-   `7123456789:AAH4kX...`
-   Uni nusxalab qo'ying.
+Eski token GitHub'da ochiq turibdi, shuning uchun uni almashtiramiz.
 
-## 2. Botingizni ishga tushiring
+1. Telegram'da **@BotFather** ni oching.
+2. `/revoke` deb yozing va botingizni (**@Orzular_xaritam_bot**) tanlang.
+3. BotFather yangi token beradi. Uni nusxalab qo'ying.
 
-BotFather bergan havola orqali botingizni oching va **Start** tugmasini bosing.
+Eski token shu zahoti ishlamay qoladi.
 
-Bu shart: busiz bot sizga yoza olmaydi.
+Chat ID'ingiz o'zgarmaydi: `7842796275`.
 
-## 3. Chat ID'ingizni bilib oling
+## 2. Vercel'da baza yarating
 
-1. Telegram'da **@userinfobot** ni oching va **Start** ni bosing.
-2. U sizga `Id: 123456789` deb javob beradi. Shu raqam sizning chat ID'ingiz.
+1. https://vercel.com ga kiring va **english-vocabulary-in-use-intermidi** loyihasini oching.
+2. Yuqoridagi **Storage** bo'limiga o'ting.
+3. **Create Database** ni bosing va **Upstash for Redis** (yoki **Redis**) ni tanlang. Bepul tarifni (**Free**) tanlang va yarating.
+4. Baza loyihangizga ulanishini so'rasa, **Connect** ni bosing. Barcha muhitlarni (Production, Preview, Development) belgilang.
 
-## 4. config.js fayliga yozing
+Vercel bazaning manzili va kalitini loyihaga o'zi qo'shadi. Ularni hech qayerga yozishingiz shart emas.
 
-VS Code'da `config.js` faylini oching. Ikkita qatorni toping va qo'shtirnoq ichiga yozing:
+## 3. Vercel'ga uchta sozlama yozing
 
-```js
-window.EVIU_TG_TOKEN = "7123456789:AAH4kX...";   // 1-qadamdagi token
-window.EVIU_TG_CHAT = "123456789";               // 3-qadamdagi ID
-```
+Loyihada **Settings → Environment Variables** ga kiring. Quyidagilarni birma-bir qo'shing: **Key** ga nomini, **Value** ga qiymatini yozib, **Save** ni bosing.
 
-Faylni saqlang (**Ctrl+S**).
+| Key | Value |
+|---|---|
+| `TG_TOKEN` | 1-qadamdagi yangi token |
+| `TG_CHAT` | `7842796275` |
+| `ADMIN_PASSWORD` | Admin panel uchun o'zingiz o'ylab topgan parol (kamida 8 belgi) |
 
-## 5. GitHub'ga yuboring
+Parolni hech kimga aytmang. Uni bilgan odam barcha o'quvchilarning natijalari va matnlarini ko'ra oladi.
 
-VS Code'da **Terminal → New Terminal** ni oching va quyidagilarni ketma-ket yozing:
+## 4. Menga ayting
+
+"Tayyor" deb yozing. Men kodni GitHub'ga yuboraman, Vercel saytni 1–2 daqiqada o'zi yangilaydi.
+
+Kodni o'zingiz yubormoqchi bo'lsangiz: VS Code'da **Terminal → New Terminal**:
 
 ```bash
 git add .
-git commit -m "Telegram hisobot"
+git commit -m "Admin panel"
 git push origin main
 ```
 
-## 6. Saytni internetga chiqaring
+## 5. Admin panelga kiring
 
-Buni faqat birinchi marta qilasiz.
+1. Oching: https://english-vocabulary-in-use-intermidi.vercel.app/admin.html
+2. 3-qadamdagi parolni kiriting.
 
-1. Brauzerda oching: https://github.com/pushtioyxon/English-Vocabulary-in-use-intermidiate
-2. **Settings → Pages** ga kiring.
-3. **Source**: `Deploy from a branch`. **Branch**: `main`, papka `/ (root)`. **Save** ni bosing.
-4. 2–3 daqiqa kuting. Sayt shu manzilda ochiladi:
-   https://pushtioyxon.github.io/English-Vocabulary-in-use-intermidiate/
+Shu brauzerda bir marta kirgach, saytning tepasida **Admin panel →** tugmasi paydo bo'ladi. O'quvchilarda bu tugma ko'rinmaydi.
 
-## 7. O'zingiz tekshirib ko'ring
+## 6. O'quvchilarga ayting
 
-1. Saytni oching. Ism so'raladi: `Test O'qituvchi` deb yozing.
-2. Biror unitga kirib, 1 daqiqa ishlang yoki bitta test topshiring.
-3. Telegram'dagi botingizga hisobot kelishi kerak.
+O'quvchilar shu manzildan foydalansin: https://english-vocabulary-in-use-intermidi.vercel.app/
 
-Xabar kelmasa, `config.js` dagi token va ID'ni tekshiring, keyin 5-qadamni qaytadan bajaring.
-
-## 8. O'quvchilarga havolani bering
-
-O'quvchilarga 6-qadamdagi manzilni yuboring. Har biri birinchi kirishda ism-familiyasini yozadi.
+Sayt ochiq turgan bo'lsa, sahifani yangilashsin. Har biri birinchi kirishda ism-familiyasini yozadi.
 
 ---
 
-## Keyinchalik kerak bo'lishi mumkin
+## Admin panelda nima bor
 
-**`config.js` ni o'zgartirdingiz.** 5-qadamni qaytadan bajaring. Sayt 2–3 daqiqada yangilanadi.
+- **Kun bo'yicha ro'yxat.** Kunni tanlaysiz va ko'rasiz: kim kirdi, necha daqiqa ishladi, soat nechadan nechagacha. Kirmaganlar "kirmadi" deb belgilanadi.
+- **Har bir o'quvchi uchun:** 7 kunlik va jami vaqt, oxirgi faollik, o'rganilgan so'zlar, o'rtacha test foizi, bajarilgan speakinglar.
+- **Guruh bo'yicha saralash va ism bo'yicha qidiruv.** Ustun nomini bossangiz, shu ustun bo'yicha tartiblanadi.
+- **O'quvchini bossangiz:** uning kunma-kun tarixi (qaysi unit, necha daqiqa, qaysi test qanday natija bilan) va unitlar bo'yicha natijalari ochiladi. Yozgan va gapirgan matnlarini ham o'qiysiz.
 
-**Token begona qo'lga tushdi.** Token sayt kodida ochiq turadi, saytni ochgan har kim uni ko'rishi mumkin. Shuning uchun bu bot faqat shu ish uchun bo'lsin. Shubha tug'ilsa:
-1. @BotFather → `/revoke` yozing, botingizni tanlang va yangi token oling.
-2. Yangi tokenni `config.js` ga yozing.
-3. 5-qadamni bajaring.
+Sahifa har 2 daqiqada o'zi yangilanadi.
 
-**Hisobotni to'xtatmoqchisiz.** `config.js` da tokenni o'chirib, `""` qoldiring va 5-qadamni bajaring. Sayt avvalgidek ishlayveradi, ism so'ralmaydi.
+## Telegram hisobot
 
-**Hisobot guruhga kelsin.** Botni guruhga qo'shing va guruhda biror narsa yozing. Keyin brauzerda shu manzilni oching (`TOKEN` o'rniga tokeningizni qo'ying):
-`https://api.telegram.org/botTOKEN/getUpdates`
-Javobdan `"chat":{"id":-100...` ni toping. Shu minusli raqamni `EVIU_TG_CHAT` ga yozing.
-
-## Hisobot qanday bo'ladi
-
-Har bir o'quvchiga kuniga **bitta xabar** keladi. O'quvchi ishlagan sari shu xabarning o'zi yangilanib boradi. Xabarlar ovozsiz keladi.
+Har bir o'quvchiga kuniga **bitta xabar** keladi. O'quvchi ishlagan sari yangi xabar kelmaydi, shu xabarning o'zi yangilanib boradi. Shuning uchun yangilangan hisobot chatning pastida emas, o'sha kungi joyida turadi. Xabarlar ovozsiz keladi.
 
 ```
 📊 Ali Valiyev · 7-B
@@ -105,9 +95,18 @@ Har bir o'quvchiga kuniga **bitta xabar** keladi. O'quvchi ishlagan sari shu xab
 📈 Umumiy: 126 so'z o'rganilgan · 6 ta unitda test (o'rtacha 81%) · 3 ta speaking
 ```
 
-Bilib qo'ying:
+## Bilib qo'ying
+
 - **Faol vaqt** faqat o'quvchi haqiqatda ishlayotganda sanaladi. Sahifani ochib qo'yib ketsa, sanalmaydi.
-- **Kirmagan o'quvchi** haqida xabar kelmaydi. Bugun kim kirmaganini chatda uning xabari yo'qligidan bilasiz.
-- Bir o'quvchi **ikki qurilmadan** kirsa, o'sha kuni ikkita alohida xabar keladi.
-- O'quvchilarning **avvalgi natijalari** o'chmaydi. "Umumiy" qatori ularni ham hisoblaydi.
-- Hisobot faqat GitHub'dagi saytdan keladi. Claude ichidagi nusxa xabar yubormaydi.
+- **Avvalgi natijalar** o'chmaydi. O'quvchi yangi saytga birinchi kirganda ular ham admin panelga tushadi. Lekin hisobot qo'shilgunga qadar qachon va qancha vaqt ishlagani hech qayerda yozilmagan.
+- Bir o'quvchi **ikki qurilmadan** kirsa, admin panelda ikkita alohida qator bo'ladi.
+- Ismni o'quvchining o'zi yozadi, uni tekshiradigan parol yo'q.
+- Ma'lumot faqat Vercel'dagi server orqali saqlanadi. GitHub Pages'dagi nusxa ham shu serverga yuboradi. Claude ichidagi nusxa hech narsa yubormaydi.
+
+## Keyinchalik kerak bo'lishi mumkin
+
+**Admin parolini o'zgartirish.** Vercel → Settings → Environment Variables → `ADMIN_PASSWORD` → Edit. Keyin **Deployments** bo'limida oxirgi deploy yonidagi **⋯ → Redeploy** ni bosing.
+
+**Tokenni yoki chat ID'ni o'zgartirish.** Xuddi shunday: `TG_TOKEN` yoki `TG_CHAT` ni o'zgartirasiz, keyin Redeploy qilasiz.
+
+**Telegram hisobotni to'xtatish.** `TG_TOKEN` ni o'chirib, Redeploy qiling. Admin panel ishlashda davom etadi.

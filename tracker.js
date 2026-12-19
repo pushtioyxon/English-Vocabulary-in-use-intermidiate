@@ -1,13 +1,11 @@
-/* O'quvchi faoliyatini o'qituvchining Telegram botiga yuborish.
-   Har bir o'quvchiga kuniga bitta xabar: o'quvchi ishlagan sari shu xabar yangilanib boradi.
+/* O'quvchi faoliyatini o'qituvchiga yuborish (Vercel'dagi /api/report orqali).
+   Server: Telegram'ga har bir o'quvchiga kuniga bitta xabar yuboradi va natijani admin panel uchun bazaga saqlaydi.
    Saytning o'z ma'lumotlariga (localStorage 'eviu-p') tegmaydi: faqat o'qiydi.
    O'zining kalitlari: eviu-student (ism), eviu-day (bugungi hisobot). */
 (function () {
-  const TOKEN = String(window.EVIU_TG_TOKEN || '').trim();
-  const CHAT = String(window.EVIU_TG_CHAT || '').trim();
+  const API = String(window.EVIU_API || '').trim();
   const noop = { attach() {}, changed() {}, event() {} };
-  if (!/^\d+:[\w-]{30,}$/.test(TOKEN) || !/^-?\d+$/.test(CHAT)) { window.EVIU_TRACK = noop; return; }
-  const API = 'https://api.telegram.org/bot' + TOKEN + '/';
+  if (!/^(https:\/\/|\/)/.test(API)) { window.EVIU_TRACK = noop; return; }
 
   const LS = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -20,7 +18,8 @@
   let me = LS.get('eviu-student', null);
   if (me && (!me.id || !me.name)) me = null;
   let A = null, D = null;
-  let lastAct = Date.now(), visitCounted = false, dirty = false, sending = false, waitUntil = 0, lastText = '';
+  let lastAct = Date.now(), visitCounted = false, dirty = false, sending = false, waitUntil = 0, progressSent = false;
+  const dirtyUnits = new Set();
   let doneSet = new Set();
 
   /* ---- bugungi hisobot holati ---- */
@@ -31,7 +30,7 @@
   }
   function day() {
     if (!D) { D = LS.get('eviu-day', null); if (!D || D.date !== today()) D = null; }
-    if (!D || D.date !== today()) { D = newDay(); visitCounted = false; lastText = ''; }
+    if (!D || D.date !== today()) { D = newDay(); visitCounted = false; }
     return D;
   }
   const save = () => LS.set('eviu-day', D);
@@ -89,43 +88,60 @@
     return s;
   }
 
-  /* ---- Telegram'ga yuborish (oddiy forma so'rovi: brauzer oldindan ruxsat so'ramaydi) ---- */
-  async function tg(method, params) {
-    const r = await fetch(API + method, { method: 'POST', body: new URLSearchParams(params) });
-    return r.json();
+  /* ---- serverga yuborish ---- */
+  function progress(all) {
+    const P = A.P(), ns = all ? Object.keys(P).map(Number) : [...dirtyUnits];
+    return ns.map(n => {
+      const p = P[n], u = A.U[n - 1];
+      if (!p || !u) return null;
+      const t = p.text || '', sp = p.spoke || '';
+      return { n, title: u.t, learned: (p.l || []).length, of: u.w.length, test: p.t || 0, write: p.w || 0,
+        used: A.usedIn(u, t).size, wc: words(t), spokeUsed: A.usedIn(u, sp).size, checks: (p.cl || []).length,
+        done: !!A.spDone(n), text: t.slice(0, 1500), spoke: sp.slice(0, 1500), ts: p.ts || 0 };
+    }).filter(Boolean);
   }
+  function totals() {
+    const P = A.P(); let w = 0, t = 0, ts = 0, sp = 0;
+    for (const n in P) { w += (P[n].l || []).length; if (P[n].t) { t++; ts += P[n].t; } if (A.spDone(+n)) sp++; }
+    return { words: w, tests: t, avgTest: t ? Math.round(ts / t) : 0, speaks: sp };
+  }
+  function device() {
+    const ua = navigator.userAgent;
+    const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Boshqa';
+    const br = /Telegram/i.test(ua) ? 'Telegram' : /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /YaBrowser/.test(ua) ? 'Yandex' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Boshqa';
+    return os + ' · ' + br;
+  }
+  function payload(withProgress) {
+    const d = day();
+    const pr = withProgress ? progress(!progressSent) : [];
+    return { pr, body: JSON.stringify({
+      v: 2, student: me, date: d.date, msg: d.msg || 0, text: text(), device: device(),
+      day: { active: d.active, visits: d.visits, first: d.first, last: d.last, units: d.units, res: d.res },
+      totals: totals(), progress: pr
+    }) };
+  }
+  function sentOk(pr) { pr.forEach(u => dirtyUnits.delete(u.n)); progressSent = true; dirty = false; }
   const worth = () => me && A && dirty && (day().active >= 30 || Object.keys(day().res).length);
   async function push() {
     if (sending || !worth() || Date.now() < waitUntil) return;
     sending = true;
-    const d = day(), s = text();
+    const p = payload(true);
     try {
-      if (s === lastText) { dirty = false; }
-      else {
-        let r = null;
-        if (d.msg) {
-          r = await tg('editMessageText', { chat_id: CHAT, message_id: d.msg, text: s });
-          if (!r.ok && /not modified/i.test(r.description || '')) r = { ok: true };
-          else if (!r.ok && /not found|can't be edited/i.test(r.description || '')) { d.msg = 0; r = null; }
-        }
-        if (!d.msg && !r) {
-          r = await tg('sendMessage', { chat_id: CHAT, text: s, disable_notification: 'true' });
-          if (r.ok) d.msg = r.result.message_id;
-        }
-        if (r && r.ok) { lastText = s; dirty = false; save(); }
-        else if (r && r.parameters && r.parameters.retry_after) waitUntil = Date.now() + r.parameters.retry_after * 1000;
-        else waitUntil = Date.now() + 120000;
-      }
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: p.body });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) {
+        if (j.msg) { day().msg = j.msg; save(); }
+        sentOk(p.pr);
+        if (j.retry) waitUntil = Date.now() + j.retry * 1000;
+      } else waitUntil = Date.now() + 120000;
     } catch (e) { /* internet yo'q: keyingi safar qayta urinadi */ }
     sending = false;
   }
   function beacon() {
-    if (!D || !D.msg || !dirty || !me || !A || !navigator.sendBeacon) return;
-    const s = text();
-    if (s === lastText) return;
-    try {
-      if (navigator.sendBeacon(API + 'editMessageText', new URLSearchParams({ chat_id: CHAT, message_id: D.msg, text: s }))) { lastText = s; dirty = false; }
-    } catch (e) {}
+    if (!worth() || !navigator.sendBeacon) return;
+    let p = payload(true);
+    if (p.body.length > 60000) p = payload(false);
+    try { if (navigator.sendBeacon(API, new Blob([p.body], { type: 'text/plain;charset=utf-8' }))) sentOk(p.pr); } catch (e) {}
   }
   setInterval(push, 90000);
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') beacon(); });
@@ -142,7 +158,7 @@
     },
     changed(n) {
       if (!A || !me) return;
-      dirty = true;
+      dirty = true; dirtyUnits.add(+n);
       if (A.spDone(+n) && !doneSet.has(+n)) { doneSet.add(+n); res(+n).done = true; save(); pushSoon(); }
     },
     event(type, unit, result) {
@@ -165,6 +181,7 @@
 #eviuWho p{margin:0;font-size:14px;color:var(--mute,#5b6078)}
 #eviuWho .err{color:#d33}
 .eviu-me{margin-top:10px!important;font-size:14px}
+.eviu-adm{align-self:center;background:#ffffff26;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px}
 .eviu-me button{min-height:30px;padding:0 10px;background:#ffffff26;color:#fff;font-size:13px;margin-left:6px}`;
   function ask() {
     if (document.getElementById('eviuWho')) return;
@@ -199,8 +216,17 @@
     const b = document.createElement('button'); b.type = 'button'; b.textContent = "o'zgartirish"; b.onclick = ask;
     p.appendChild(b);
   }
+  function adminLink() {
+    let k = ''; try { k = localStorage.getItem('eviu-admin-key') || ''; } catch (e) {}
+    if (!k) return;
+    const host = document.querySelector('header .stats');
+    if (!host || host.querySelector('.eviu-adm')) return;
+    const a = document.createElement('a'); a.className = 'eviu-adm'; a.href = 'admin.html'; a.textContent = 'Admin panel →';
+    host.appendChild(a);
+  }
   function init() {
     const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+    adminLink();
     if (me) badge(); else ask();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

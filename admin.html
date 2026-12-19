@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin panel — Vocabulary in Use</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5fb,#0d1020);--card:light-dark(#fff,#161a30);--ink:light-dark(#14172b,#eef0fa);--mute:light-dark(#5b6078,#a2a8c4);--line:light-dark(#dfe2ee,#2a3050);--blue:#2340d8;--blue2:light-dark(#e8ecff,#1c2550);--coral:#ff5a3c;--ok:light-dark(#127a3e,#4fd88a);--bad:light-dark(#c0362c,#ff8a7a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:800}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:40px;padding:0 14px;background:var(--blue2);font-weight:600}
+button.pri{background:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,tr:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+input,select{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+header{background:var(--blue);color:#fff}
+header .wrap{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:18px;padding-bottom:18px}
+header a{color:#fff;font-weight:600}
+header button{background:#ffffff26;color:#fff}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+main{padding:22px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.login{max-width:380px;margin:60px auto;display:grid;gap:12px}
+.login p{margin:0;color:var(--mute)}
+.err{color:var(--bad);font-weight:600}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}
+.bar label{display:grid;gap:3px;font-size:13px;color:var(--mute);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.tile b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{color:var(--mute);font-size:13px}
+.tbl{overflow:auto;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute);white-space:nowrap;background:var(--card);position:sticky;top:0}
+th[data-k]{cursor:pointer}th[data-k]:hover{color:var(--ink)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#list tbody tr{cursor:pointer}#list tbody tr:hover{background:var(--blue2)}
+tr.off td{color:var(--mute)}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;background:var(--blue2)}
+.tag.no{background:light-dark(#ffe3df,#4a1f1a);color:var(--bad)}
+.tag.ok{background:light-dark(#dcf5e6,#173a27);color:var(--ok)}
+.note{color:var(--mute);font-size:13px}
+#detail{margin-top:22px;display:grid;gap:16px}
+#detail h2{font-size:26px}
+.det-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:start}
+details summary{cursor:pointer;color:var(--blue);font-weight:600}
+.txt{white-space:pre-wrap;max-width:60ch;font-size:14px;margin:6px 0 0}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>Admin panel</h1>
+ <div style="display:flex;gap:12px;align-items:center"><a href="./">← Saytga qaytish</a><button id="out" hidden>Chiqish</button></div>
+</div></header>
+<main class="wrap">
+ <form class="card login" id="login" hidden>
+  <h2>Kirish</h2>
+  <p>Vercel sozlamalarida yozgan admin parolingizni kiriting.</p>
+  <input id="pw" type="password" autocomplete="current-password" aria-label="Parol" placeholder="Parol">
+  <button class="pri">Kirish</button>
+  <p class="err" id="lerr" hidden></p>
+ </form>
+
+ <section id="app" hidden>
+  <div class="bar">
+   <label>Kun<input type="date" id="day"></label>
+   <label>Guruh<select id="grp"><option value="">Hammasi</option></select></label>
+   <label>Qidiruv<input id="q" type="search" placeholder="Ism"></label>
+   <button id="reload">Yangilash</button>
+   <span class="note" id="upd"></span>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="tbl"><table id="list">
+   <thead><tr>
+    <th data-k="name">Ism</th><th data-k="group">Guruh</th><th data-k="dayMin">Shu kuni</th><th>Vaqt oralig'i</th>
+    <th data-k="weekMin">7 kun</th><th data-k="totMin">Jami</th><th data-k="last">Oxirgi faollik</th>
+    <th data-k="words">So'zlar</th><th data-k="avg">Test o'rt.</th><th data-k="speaks">Speaking</th>
+   </tr></thead><tbody></tbody></table></div>
+  <p class="note">Qatorni bossangiz, o'quvchining kunma-kun tarixi va unitlar bo'yicha natijalari ochiladi. Vaqt: o'quvchi saytda faol ishlagan daqiqalar.</p>
+  <section id="detail" hidden></section>
+ </section>
+ <p id="msg" class="empty" hidden></p>
+</main>
+
+<script src="data.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const U=window.UNITS||[];
+const ADMIN=String(window.EVIU_API||'').replace(/\/report$/,'/admin');
+const KEY='eviu-admin-key';
+const getKey=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
+const setKey=v=>{try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dmy=s=>{const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const hm=ts=>{if(!ts)return'';const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const when=ts=>{if(!ts)return'—';const d=new Date(ts);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+' '+hm(ts)};
+const mins=s=>Math.round((s||0)/60);
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
+const title=n=>U[n-1]?U[n-1].t:'';
+
+let S=[],sortK='dayMin',sortDir=-1,openId='';
+$('day').value=ymd(new Date());
+
+async function api(q){
+ const r=await fetch(ADMIN+(q||''),{headers:{'X-Admin-Key':getKey()},cache:'no-store'});
+ const j=await r.json().catch(()=>({ok:false,error:'Server javob bermadi'}));
+ if(!r.ok||!j.ok){const e=new Error(j.error||('Xato '+r.status));e.status=r.status;throw e}
+ return j;
+}
+function show(which){$('login').hidden=which!=='login';$('app').hidden=which!=='app';$('out').hidden=which!=='app';$('msg').hidden=true}
+function msg(t){$('msg').textContent=t;$('msg').hidden=false}
+
+async function load(){
+ if(!/^https:\/\/|^\//.test(ADMIN)){show('');msg("config.js da EVIU_API manzili yo'q.");return}
+ if(!getKey()){show('login');$('pw').focus();return}
+ $('reload').disabled=true;$('upd').textContent='Yuklanmoqda…';
+ try{
+  const j=await api('');S=j.students||[];show('app');fillGroups();draw();
+  $('upd').textContent='Yangilandi: '+hm(Date.now());
+  if(openId)detail(openId);
+ }catch(e){
+  if(e.status===401){setKey('');show('login');$('lerr').textContent="Parol noto'g'ri.";$('lerr').hidden=false}
+  else{show('app');$('upd').textContent='';$('tiles').innerHTML='';$('list').tBodies[0].innerHTML=`<tr><td colspan="10" class="empty">${esc(e.message)}</td></tr>`}
+ }
+ $('reload').disabled=false;
+}
+
+function fillGroups(){
+ const g=$('grp'),cur=g.value,set=[...new Set(S.map(s=>s.group).filter(Boolean))].sort();
+ g.innerHTML='<option value="">Hammasi</option>'+set.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('');
+}
+function rows(){
+ const day=$('day').value,from=addDays(day,-6),grp=$('grp').value,q=$('q').value.trim().toLowerCase();
+ return S.filter(s=>(!grp||s.group===grp)&&(!q||s.name.toLowerCase().includes(q))).map(s=>{
+  let week=0,tot=0;for(const d in s.days){tot+=s.days[d].active||0;if(d>=from&&d<=day)week+=s.days[d].active||0}
+  const dd=s.days[day];
+  return{s,name:s.name,group:s.group||'',dd,dayMin:dd?dd.active||0:-1,weekMin:week,totMin:tot,last:s.last||0,
+   words:s.totals?s.totals.words:0,avg:s.totals?s.totals.avgTest:0,tests:s.totals?s.totals.tests:0,speaks:s.totals?s.totals.speaks:0};
+ });
+}
+function draw(){
+ const R=rows(),day=$('day').value;
+ R.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (typeof x==='string'?x.localeCompare(y):x-y)*sortDir||a.name.localeCompare(b.name)});
+ const came=R.filter(r=>r.dd),sum=came.reduce((a,r)=>a+(r.dd.active||0),0);
+ const wk=R.filter(r=>r.weekMin>0).length;
+ $('tiles').innerHTML=[
+  [R.length,"o'quvchi"],
+  [came.length+' / '+R.length,dmy(day)+' kuni kirdi'],
+  [came.length?mins(sum/came.length):0,"daqiqa: kirganlarning o'rtachasi"],
+  [wk,'oxirgi 7 kunda faol bo\'lgan']
+ ].map(t=>`<div class="card tile"><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div>`).join('');
+ document.querySelectorAll('#list th[data-k]').forEach(th=>{th.textContent=th.textContent.replace(/ [↑↓]$/,'');if(th.dataset.k===sortK)th.textContent+=sortDir<0?' ↓':' ↑'});
+ $('list').tBodies[0].innerHTML=R.length?R.map(r=>`<tr data-id="${esc(r.s.id)}" tabindex="0" class="${r.dd?'':'off'}">
+  <td><b>${esc(r.name)}</b></td><td>${esc(r.group)}</td>
+  <td class="n">${r.dd?mins(r.dd.active)+' daq':'<span class="tag no">kirmadi</span>'}</td>
+  <td class="n">${r.dd&&r.dd.first?hm(r.dd.first)+'–'+hm(r.dd.last):''}</td>
+  <td class="n">${mins(r.weekMin)} daq</td><td class="n">${mins(r.totMin)} daq</td><td class="n">${when(r.last)}</td>
+  <td class="n">${r.words}</td><td class="n">${r.tests?r.avg+'% ('+r.tests+')':'—'}</td><td class="n">${r.speaks}</td></tr>`).join('')
+  :`<tr><td colspan="10" class="empty">${S.length?'Hech kim topilmadi.':"Hali hech bir o'quvchi ma'lumot yubormagan."}</td></tr>`;
+}
+function resText(r){
+ if(!r)return'';const p=[];
+ if(r.test&&r.test.length)p.push('Test: '+r.test.join(', '));
+ if(r.write&&r.write.length)p.push('Yozish: '+r.write.join(', '));
+ if(r.cards&&r.cards.length)p.push('Kartochka: '+r.cards.join(', '));
+ (r.rec||[]).forEach(x=>p.push('🎤 '+x));
+ if(r.done)p.push('✅ Speaking');
+ return p.join(' · ');
+}
+async function detail(id){
+ const s=S.find(x=>x.id===id);if(!s)return;openId=id;
+ const el=$('detail');el.hidden=false;
+ const dates=Object.keys(s.days).sort().reverse();
+ const hist=dates.map(d=>{const x=s.days[d],ns=new Set([...Object.keys(x.units||{}).filter(k=>+k&&x.units[k]>=30),...Object.keys(x.res||{})].map(Number));
+  const u=[...ns].sort((a,b)=>a-b).map(n=>`<div><b>Unit ${n}</b> ${esc(title(n))}${x.units&&x.units[n]?' — '+mins(x.units[n])+' daq':''}${x.res&&x.res[n]?'<br><span class="note">'+esc(resText(x.res[n]))+'</span>':''}</div>`).join('');
+  return `<tr><td class="n">${dmy(d)}</td><td class="n">${mins(x.active)} daq</td><td class="n">${x.first?hm(x.first)+'–'+hm(x.last):''}</td><td class="n">${x.visits||1}</td><td>${u||'<span class="note">—</span>'}</td></tr>`}).join('');
+ const t=s.totals||{};
+ el.innerHTML=`<div class="det-head"><div><h2>${esc(s.name)}</h2><p class="note">${esc(s.group||'Guruh yozilmagan')} · ${esc(s.device||'')} · oxirgi faollik ${when(s.last)}</p></div><button id="close">Yopish</button></div>
+ <div class="tiles"><div class="card tile"><b>${t.words||0}</b><span>so'z o'rganilgan</span></div><div class="card tile"><b>${t.tests||0}</b><span>unitda test (o'rtacha ${t.avgTest||0}%)</span></div><div class="card tile"><b>${t.speaks||0}</b><span>speaking bajarilgan</span></div><div class="card tile"><b>${mins(dates.reduce((a,d)=>a+(s.days[d].active||0),0))}</b><span>daqiqa jami (${dates.length} kun)</span></div></div>
+ <h3>Kunma-kun</h3>
+ <div class="tbl"><table><thead><tr><th>Kun</th><th>Faol vaqt</th><th>Oraliq</th><th>Kirish</th><th>Unitlar va natijalar</th></tr></thead><tbody>${hist||'<tr><td colspan="5" class="empty">—</td></tr>'}</tbody></table></div>
+ <h3>Unitlar bo'yicha natijalar</h3><div id="units" class="tbl"><p class="empty">Yuklanmoqda…</p></div>`;
+ $('close').onclick=()=>{el.hidden=true;openId=''};
+ el.scrollIntoView({behavior:'smooth',block:'start'});
+ try{
+  const j=await api('?student='+encodeURIComponent(id));if(openId!==id)return;
+  $('units').innerHTML=j.units.length?`<table><thead><tr><th>Unit</th><th>So'zlar</th><th>Test</th><th>Yozish</th><th>Matn</th><th>Gapirish</th><th>Speaking</th><th>Yangilangan</th></tr></thead><tbody>${j.units.map(u=>`<tr>
+   <td><b>${u.n}</b> ${esc(u.title)}</td><td class="n">${u.learned}/${u.of}</td><td class="n">${u.test?u.test+'%':'—'}</td><td class="n">${u.write?u.write/10+'/10':'—'}</td>
+   <td>${u.text?`<details><summary>${u.wc} so'z, ${u.used} yangi</summary><p class="txt">${esc(u.text)}</p></details>`:'—'}</td>
+   <td>${u.spoke?`<details><summary>${u.spokeUsed} yangi so'z</summary><p class="txt">${esc(u.spoke)}</p></details>`:'—'}</td>
+   <td>${u.done?'<span class="tag ok">bajarildi</span>':u.checks?'<span class="tag">'+u.checks+'/3 belgi</span>':'—'}</td><td class="n">${when(u.ts)}</td></tr>`).join('')}</tbody></table>`
+   :'<p class="empty">Unitlar bo\'yicha natija yo\'q.</p>';
+ }catch(e){$('units').innerHTML=`<p class="empty">${esc(e.message)}</p>`}
+}
+
+$('login').onsubmit=e=>{e.preventDefault();const v=$('pw').value.trim();if(!v)return;setKey(v);$('pw').value='';$('lerr').hidden=true;load()};
+$('out').onclick=()=>{setKey('');S=[];$('detail').hidden=true;show('login')};
+$('reload').onclick=load;
+['day','grp'].forEach(i=>$(i).onchange=draw);$('q').oninput=draw;
+document.querySelector('#list thead').onclick=e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;sortDir=k===sortK?-sortDir:(k==='name'||k==='group'?1:-1);sortK=k;draw()};
+$('list').tBodies[0].onclick=e=>{const tr=e.target.closest('tr[data-id]');if(tr)detail(tr.dataset.id)};
+$('list').tBodies[0].onkeydown=e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-id]');if(tr)detail(tr.dataset.id)}};
+setInterval(()=>{if(!$('app').hidden&&document.visibilityState==='visible')load()},120000);
+load();
+}
+</script>
+</body>
+</html>
