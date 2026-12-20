@@ -219,7 +219,7 @@
     p.appendChild(b);
   }
   function adminLink() {
-    let k = ''; try { k = localStorage.getItem('eviu-admin-key') || ''; } catch (e) {}
+    let k = ''; try { k = localStorage.getItem('eviu-admin') || ''; localStorage.removeItem('eviu-admin-key'); } catch (e) {}
     if (!k) return;
     const host = document.querySelector('header .stats');
     if (!host || host.querySelector('.eviu-adm')) return;

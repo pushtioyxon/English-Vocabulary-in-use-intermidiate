@@ -96,8 +96,11 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const U=window.UNITS||[];
 const ADMIN=String(window.EVIU_API||'').replace(/\/report$/,'/admin');
 const KEY='eviu-admin-key';
-const getKey=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
-const setKey=v=>{try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){}};
+// Parol faqat shu oyna ochiq turganda saqlanadi (sessionStorage). Oyna yopilsa, qayta so'raladi.
+// localStorage'da faqat "bu brauzerda admin kirgan" degan belgi turadi: saytda "Admin panel" tugmasi uchun, parol emas.
+try{localStorage.removeItem(KEY)}catch(e){}
+const getKey=()=>{try{return sessionStorage.getItem(KEY)||''}catch(e){return ''}};
+const setKey=v=>{try{if(v){sessionStorage.setItem(KEY,v);localStorage.setItem('eviu-admin','1')}else sessionStorage.removeItem(KEY)}catch(e){}};
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const dmy=s=>{const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
@@ -203,7 +206,7 @@ async function detail(id){
 }
 
 $('login').onsubmit=e=>{e.preventDefault();const v=$('pw').value.trim();if(!v)return;setKey(v);$('pw').value='';$('lerr').hidden=true;load()};
-$('out').onclick=()=>{setKey('');S=[];$('detail').hidden=true;show('login')};
+$('out').onclick=()=>{setKey('');try{localStorage.removeItem('eviu-admin')}catch(e){}S=[];$('detail').hidden=true;show('login')};
 $('reload').onclick=load;
 ['day','grp'].forEach(i=>$(i).onchange=draw);$('q').oninput=draw;
 document.querySelector('#list thead').onclick=e=>{const k=e.target.closest('th')?.dataset.k;if(!k)return;sortDir=k===sortK?-sortDir:(k==='name'||k==='group'?1:-1);sortK=k;draw()};
